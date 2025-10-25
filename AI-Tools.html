@@ -1,0 +1,756 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sindh Police Chatbot</title>
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        .navbar {
+            background-color: #0A2463;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 2rem;
+            height: 80px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        .logo {
+            height: 50px;
+            transition: transform 0.3s ease;
+        }
+        .logo:hover {
+            transform: scale(1.05);
+        }
+        .nav-links {
+            display: flex;
+            gap: 1rem;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1rem;
+            padding: 0.8rem 1.2rem;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        .nav-links a:hover {
+            background-color: #C41E3A;
+            transform: translateY(-2px);
+        }
+        .menu-toggle {
+            display: none;
+            cursor: pointer;
+            color: white;
+            font-size: 1.5rem;
+        }
+        @media (max-width: 768px) {
+            .navbar {
+                height: 70px;
+                padding: 0 1rem;
+            }
+            .nav-links {
+                position: absolute;
+                top: 70px;
+                left: 0;
+                width: 100%;
+                background-color: #0A2463;
+                flex-direction: column;
+                align-items: center;
+                gap: 0;
+                padding: 1rem 0;
+                max-height: 0;
+                overflow: hidden;
+                transition: max-height 0.3s ease-out;
+                box-shadow: 0 5px 10px rgba(0,0,0,0.2);
+            }
+            .nav-links.active {
+                max-height: 500px;
+            }
+            .nav-links li {
+                width: 100%;
+                text-align: center;
+            }
+            .nav-links a {
+                width: 90%;
+                display: block;
+                margin: 0.5rem auto;
+                padding: 0.8rem;
+                background-color: rgba(255,255,255,0.1);
+            }
+            .menu-toggle {
+                display: block;
+            }
+        }
+        .chat-container {
+            max-width: 800px;
+            margin: 2rem auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 140px);
+            min-height: 500px;
+        }
+        .chat-header {
+            background: linear-gradient(135deg,#0A2463 0%, #b20321 100%);
+            color: white;
+            padding: 1rem;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .chat-header img {
+            height: 40px;
+        }
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .message {
+            max-width: 80%;
+            padding: 0.8rem 1.2rem;
+            border-radius: 18px;
+            position: relative;
+            line-height: 1.4;
+        }
+        .user-message {
+            align-self: flex-end;
+            background-color: #0A2463;
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+        .bot-message {
+            align-self: flex-start;
+            background-color: #f1f1f1;
+            color: #333;
+            border-bottom-left-radius: 5px;
+        }
+        .chat-input-container {
+            padding: 1rem;
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 0.5rem;
+        }
+        .chat-input {
+            flex: 1;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            padding: 0.8rem 1.2rem;
+            font-size: 1rem;
+            outline: none;
+            transition: border 0.3s ease;
+        }
+        .chat-input:focus {
+            border-color: #0A2463;
+        }
+        .send-btn {
+            background-color: #0A2463;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .send-btn:hover {
+            background-color: #C41E3A;
+            transform: scale(1.05);
+        }
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 0.8rem 1.2rem;
+            background-color: #f1f1f1;
+            border-radius: 18px;
+            width: fit-content;
+            border-bottom-left-radius: 5px;
+        }
+        .typing-dot {
+            height: 8px;
+            width: 8px;
+            border-radius: 50%;
+            background-color: #0A2463;
+            animation: typing 1.4s infinite;
+        }
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+            }
+            30% {
+                transform: translateY(-10px);
+            }
+        }
+        .footer {
+            background-color: #0A2463;
+            color: white;
+            text-align: center;
+            padding: 1rem;
+            margin-top: auto;
+        }
+        @media (max-width: 768px) {
+            .chat-container {
+                height: calc(100vh - 120px);
+                margin: 1rem;
+            }
+            .message {
+                max-width: 90%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <!-- Logo -->
+       <a href="update.html"> <img src="sindh-police-pakistan-seeklogo.png" alt="Sindh Police Logo" class="logo"></a>
+        <!-- Mobile Menu Button -->
+        <div class="menu-toggle" id="mobile-menu">
+            ☰
+        </div>
+        <!-- Nav Links -->
+        <ul class="nav-links" id="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="about.html">About</a></li>
+            <li><a href="online-complain.html">Online Complain</a></li>
+            <li><a href="fir-complan.html">FIR Complain</a></li>
+            <li><a href="CNIC.html">CNIC Complain</a></li>
+            <li><a href="CPLC.html">CPLC</a></li>
+            <li><a href="contact.html">Contact</a></li>
+        </ul>
+    </nav>
+
+    <div class="chat-container">
+        <div class="chat-header">
+            <img src="sindh-police-pakistan-seeklogo.png" alt="Sindh Police Logo">
+            <h2><em>Sindh Police Chatbot</em></h2>
+        </div>
+        <div class="chat-messages" id="chat-messages">
+            <div class="message bot-message">
+                Hello! I'm the Sindh Police Chatbot. How can I help you today? You can ask me about Sindh Police services in Karachi.
+            </div>
+        </div>
+        <div class="chat-input-container">
+            <input type="text" class="chat-input" id="chat-input" placeholder="Type your message here...">
+            <button class="send-btn" id="send-btn">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>&copy; 2025 Sindh Police Complaint Portal. All rights reserved.</p>
+    </div>
+
+    <script>
+        // Mobile Menu Toggle
+        const mobileMenu = document.getElementById('mobile-menu');
+        const navLinks = document.getElementById('nav-links');
+        mobileMenu.addEventListener('click', () => {
+            navLinks.classList.toggle('active');
+        });
+
+        // Chatbot functionality
+        const chatMessages = document.getElementById('chat-messages');
+        const chatInput = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        // Predefined questions and answers
+        const qaPairs = [
+            { question: ["Hi", "Hy", "hy", "hello", "Hello", "HELLO", "hey", "Hey", "HEY"],
+                answer: "Assalam o Alaikum! How Can I Help You?"
+
+            },
+            { question: ["What is SHO?", "who is SHO", "SHO full form", "SHO meaning"],
+                answer: "SHO stands for Station House Officer. The SHO is the officer in charge of a police station and is responsible for maintaining law and order within their jurisdiction."
+
+            },
+            
+    {
+        question: ["emergency number", "helpline number", "emergency contact"],
+        answer: "The emergency helpline number for Sindh Police is 15. You can dial this number in case of any emergency."
+    },
+    {
+        question: ["contact karachi police", "karachi police ka number", "how to call karachi police"],
+        answer: "You can contact Karachi Police by dialing 15 or visiting the nearest police station."
+    },
+    {
+        question: ["file complaint", "register complaint", "complaint karni hai"],
+        answer: "You can file a complaint online through the Sindh Police Complaint Portal or by visiting your nearest police station."
+    },
+    {
+        question: ["fir register", "register fir", "fir kaise karni hai"],
+        answer: "To register an FIR, visit your nearest police station with complete details of the incident. You can also begin the process online at the Sindh Police Complaint Portal."
+    },
+    {
+        question: ["check complaint status", "track complaint", "complaint ka status"],
+        answer: "You can track your complaint online by entering your complaint number in the Sindh Police Complaint Tracking System."
+    },
+    {
+        question: ["sho ka name", "station officer", "sho of my area"],
+        answer: "You can find the SHO’s name by entering your area in the Sindh Police Complaint Portal or visiting your nearest police station."
+    },
+    {
+        question: ["nearest police station", "closest thana", "find police station"],
+        answer: "You can find your nearest police station by using the Sindh Police website map or asking on 15."
+    },
+    {
+        question: ["lost cnic report", "cnic gum hogaya", "report lost id card"],
+        answer: "You can register a lost CNIC report at your nearest police station for record purposes."
+    },
+    {
+        question: ["vehicle stolen", "car theft report", "motorbike chori report"],
+        answer: "If your vehicle is stolen, immediately call 15 and visit your nearest police station to lodge an FIR."
+    },
+    {
+        question: ["cyber crime report", "online fraud", "internet scam report"],
+        answer: "For cybercrime issues, contact FIA Cybercrime Wing at 1991 or register a complaint on their official website."
+    },
+    {
+        question: ["criminal record check", "character certificate", "police verification"],
+        answer: "For a character certificate or police verification, apply at your local police station or online via the Sindh Police website."
+    },
+    {
+        question: ["contact ig sindh", "ig office number", "ig sindh email"],
+        answer: "You can contact the Inspector General Sindh Police through the Sindh Police official website contact page."
+    },
+    {
+        question: ["dsp contact", "ssp contact", "higher officer number"],
+        answer: "DSP and SSP contact details are available on the official Sindh Police Karachi contact directory."
+    },
+    {
+        question: ["traffic police helpline", "traffic complaint", "signal issue report"],
+        answer: "You can contact Karachi Traffic Police at 1915 for traffic-related complaints and assistance."
+    },
+    {
+        question: ["emergency ambulance", "ambulance number", "edhi ambulance"],
+        answer: "For ambulance services, call Edhi at 115 or Chhipa at 1020. For police emergency, dial 15."
+    },
+    {
+        question: ["how to complain about police", "police misconduct", "complain against officer"],
+        answer: "If you face misconduct by a police officer, you can complain at the Police Complaint Authority or call Sindh Police helpline 15."
+    },
+    {
+        question: ["women helpline", "ladies complaint number", "harassment report"],
+        answer: "For women-related complaints, call the Women Protection Cell at 1094 or visit your nearest police station."
+    },
+    {
+        question: ["child protection", "child abuse complaint", "bachon ki madad"],
+        answer: "For child protection, call Sindh Child Protection Authority helpline at 1121 or inform your nearest police station."
+    },
+    {
+        question: ["foreigners help", "tourist police", "help for tourists"],
+        answer: "Sindh Police has a Tourist Police service for foreign visitors. You can dial 15 for immediate help."
+    },
+    {
+        question: ["missing person report", "koi gum hogaya", "lost person report"],
+        answer: "If someone is missing, you should immediately call 15 and register the missing person report at your nearest police station."
+    },
+    {
+        question: ["online complaint portal", "website for complaint", "karachi police online"],
+        answer: "You can use the Sindh Police Online Complaint Portal to file and track complaints digitally."
+    },
+            
+
+            {
+                question: ["report a crime", "how to report crime", "file complaint"],
+                answer: "To report a crime in Karachi, you can: 1) Visit your nearest police station, 2) Call the emergency helpline 15, 3) Use the Sindh Police website or mobile app to file an online complaint."
+            },
+            {
+                question: ["FIR", "how to file FIR", "register FIR"],
+                answer: "To file an FIR (First Information Report), you need to visit the police station in whose jurisdiction the crime occurred. You'll need to provide details of the incident, your ID, and any evidence you have."
+            },
+            {
+                question: ["police stations in karachi", "karachi police stations"],
+                answer: "Karachi has multiple police stations including Clifton, Saddar, Gulshan-e-Iqbal, Korangi, Malir, and many others. Each station covers a specific jurisdiction."
+            },
+            {
+                question: ["traffic police", "traffic fine", "traffic violation"],
+                answer: "For traffic-related issues in Karachi, you can contact the Traffic Police at their helpline or visit their offices. Traffic fines can be paid online through the official Sindh Police portal."
+            },
+            {
+                question: ["lost passport", "lost documents", "lost CNIC"],
+                answer: "If you've lost important documents like passport or CNIC, you should first report the loss at the nearest police station to get an FIR, which will help in obtaining duplicate documents."
+            },
+            {
+                question: ["character certificate", "police clearance", "police certificate"],
+                answer: "To obtain a character certificate from Sindh Police, you need to apply at the concerned police station with your CNIC, photographs, and proof of address."
+            },
+            {
+                question: ["anti-terrorism", "terrorism complaint", "report suspicious activity"],
+                answer: "To report any terrorism-related or suspicious activity, immediately contact the Counter-Terrorism Department (CTD) of Sindh Police or call the emergency helpline 15."
+            },
+            {
+                question: ["cyber crime", "online fraud", "cyber bullying"],
+                answer: "For cyber crimes in Karachi, you can contact the FIA Cyber Crime Circle or report it at the nearest police station. Sindh Police also has a dedicated cyber crime unit."
+            },
+            {
+                question: ["women police", "women help desk", "women complaint"],
+                answer: "Sindh Police has dedicated women police stations and help desks in Karachi. Women can approach these for gender-specific complaints and assistance."
+            },
+            {
+                question: ["vehicle theft", "car theft", "bike theft"],
+                answer: "If your vehicle is stolen in Karachi, immediately report it at the nearest police station and file an FIR. Provide details like make, model, registration number, and location of theft."
+            },
+            {
+                question: ["missing person", "missing report", "missing person report"],
+                answer: "To report a missing person, visit the nearest police station with a recent photograph of the missing person and details about when and where they were last seen."
+            },
+            {
+                question: ["police verification", "tenant verification", "employee verification"],
+                answer: "For police verification of tenants, employees, or domestic workers, you can apply at the concerned police station with required documents and fees."
+            },
+            {
+                question: [" CPLC", "Citizens Police Liaison Committee"],
+                answer: "CPLC is a public-private partnership that assists Sindh Police in crime prevention. They help in recovering stolen vehicles, solving crimes, and providing security services."
+            },
+            {
+                question: ["police jobs", "join police", "police recruitment"],
+                answer: "For police jobs in Sindh, regularly check the official Sindh Police website and newspapers for recruitment advertisements. Eligibility criteria include education, physical fitness, and age requirements."
+            },
+            {
+                question: ["police complaints", "complain against police", "police misconduct"],
+                answer: "To complain against police misconduct, you can approach the senior officers at the police station, write to the Inspector General of Police (IGP) Sindh, or use the complaint portals available online."
+            },
+            {
+                question: ["security clearance", "event security", "security permission"],
+                answer: "For security clearance or permission for events in Karachi, you need to apply at the concerned District Police Office with details of the event, venue, and expected attendees."
+            },
+            {
+                question: ["arms license", "weapon license", "gun license"],
+                answer: "To obtain an arms license in Sindh, you need to apply through the designated channels with proper documentation, including CNIC, proof of income, and reason for requiring the license."
+            },
+            {
+                question: ["police helpline", "helpline numbers", "contact numbers"],
+                answer: "Sindh Police helpline numbers include: Emergency - 15, Traffic Police - 1915, CPLC - 021-35662222-4, Women Police Helpline - 021-99213534."
+            },
+            {
+                question: ["police mobile app", "sindh police app", "online services"],
+                answer: "Sindh Police has a mobile app and online portal for various services including FIR registration, complaint tracking, and accessing police services. You can download it from the official website."
+            },
+            {
+                question: ["emergency number", "helpline number", "emergency contact"],
+                answer: "The emergency helpline number for Sindh Police is 15. You can dial this number in case of any emergency."
+            },
+            {
+                question: ["report a crime", "how to report crime", "file complaint"],
+                answer: "To report a crime in Karachi, you can: 1) Visit your nearest police station, 2) Call the emergency helpline 15, 3) Use the Sindh Police website or mobile app to file an online complaint."
+            },
+            {
+                question: ["FIR", "how to file FIR", "register FIR"],
+                answer: "To file an FIR (First Information Report), you need to visit the police station in whose jurisdiction the crime occurred. You'll need to provide details of the incident, your ID, and any evidence you have."
+            },
+            {
+                question: ["police stations in karachi", "karachi police stations"],
+                answer: "Karachi has multiple police stations including Clifton, Saddar, Gulshan-e-Iqbal, Korangi, Malir, and many others. Each station covers a specific jurisdiction."
+            },
+            {
+                question: ["traffic police", "traffic fine", "traffic violation"],
+                answer: "For traffic-related issues in Karachi, you can contact the Traffic Police at their helpline or visit their offices. Traffic fines can be paid online through the official Sindh Police portal."
+            },
+            {
+                question: ["lost passport", "lost documents", "lost CNIC"],
+                answer: "If you've lost important documents like passport or CNIC, you should first report the loss at the nearest police station to get an FIR, which will help in obtaining duplicate documents."
+            },
+            {
+                question: ["character certificate", "police clearance", "police certificate"],
+                answer: "To obtain a character certificate from Sindh Police, you need to apply at the concerned police station with your CNIC, photographs, and proof of address."
+            },
+            {
+                question: ["anti-terrorism", "terrorism complaint", "report suspicious activity"],
+                answer: "To report any terrorism-related or suspicious activity, immediately contact the Counter-Terrorism Department (CTD) of Sindh Police or call the emergency helpline 15."
+            },
+            {
+                question: ["cyber crime", "online fraud", "cyber bullying"],
+                answer: "For cyber crimes in Karachi, you can contact the FIA Cyber Crime Circle or report it at the nearest police station. Sindh Police also has a dedicated cyber crime unit."
+            },
+            {
+                question: ["women police", "women help desk", "women complaint"],
+                answer: "Sindh Police has dedicated women police stations and help desks in Karachi. Women can approach these for gender-specific complaints and assistance."
+            },
+            {
+                question: ["vehicle theft", "car theft", "bike theft"],
+                answer: "If your vehicle is stolen in Karachi, immediately report it at the nearest police station and file an FIR. Provide details like make, model, registration number, and location of theft."
+            },
+            {
+                question: ["missing person", "missing report", "missing person report"],
+                answer: "To report a missing person, visit the nearest police station with a recent photograph of the missing person and details about when and where they were last seen."
+            },
+            {
+                question: ["police verification", "tenant verification", "employee verification"],
+                answer: "For police verification of tenants, employees, or domestic workers, you can apply at the concerned police station with required documents and fees."
+            },
+            {
+                question: [" CPLC", "Citizens Police Liaison Committee"],
+                answer: "CPLC is a public-private partnership that assists Sindh Police in crime prevention. They help in recovering stolen vehicles, solving crimes, and providing security services."
+            },
+            {
+                question: ["police jobs", "join police", "police recruitment"],
+                answer: "For police jobs in Sindh, regularly check the official Sindh Police website and newspapers for recruitment advertisements. Eligibility criteria include education, physical fitness, and age requirements."
+            },
+            {
+                question: ["police complaints", "complain against police", "police misconduct"],
+                answer: "To complain against police misconduct, you can approach the senior officers at the police station, write to the Inspector General of Police (IGP) Sindh, or use the complaint portals available online."
+            },
+            {
+                question: ["security clearance", "event security", "security permission"],
+                answer: "For security clearance or permission for events in Karachi, you need to apply at the concerned District Police Office with details of the event, venue, and expected attendees."
+            },
+            {
+                question: ["arms license", "weapon license", "gun license"],
+                answer: "To obtain an arms license in Sindh, you need to apply through the designated channels with proper documentation, including CNIC, proof of income, and reason for requiring the license."
+            },
+            {
+                question: ["police helpline", "helpline numbers", "contact numbers"],
+                answer: "Sindh Police helpline numbers include: Emergency - 15, Traffic Police - 1915, CPLC - 021-35662222-4, Women Police Helpline - 021-99213534."
+            },
+            {
+                question: ["police mobile app", "sindh police app", "online services"],
+                answer: "Sindh Police has a mobile app and online portal for various services including FIR registration, complaint tracking, and accessing police services. You can download it from the official website."
+            },
+            // Additional 30 questions about snatching
+            {
+                question: ["mobile snatching", "phone snatching", "mobile theft"],
+                answer: "Mobile snatching is common in Karachi. If your mobile is snatched, immediately report it at the nearest police station with IMEI number, model, and location details. You can also block your IMEI through PTA by dialing *06# from another phone."
+            },
+            {
+                question: ["bike snatching", "motorcycle snatching", "bike theft"],
+                answer: "For bike snatching incidents, immediately report to the nearest police station with registration number, engine number, chassis number, and location. CPLC also helps in recovering stolen bikes in Karachi."
+            },
+            {
+                question: ["car snatching", "car theft", "vehicle theft"],
+                answer: "If your car is snatched or stolen, immediately report to the nearest police station and file an FIR. Provide registration number, model, color, and location. CPLC has a dedicated unit for car recovery in Karachi."
+            },
+            {
+                question: ["bag snatching", "purse snatching", "snatching on road"],
+                answer: "Bag snatching often occurs in crowded areas. If you're a victim, report to the nearest police station with description of snatchers, time, location, and contents of the bag. Note any distinctive features of the culprits."
+            },
+            {
+                question: ["chain snatching", "jewelry snatching", "gold snatching"],
+                answer: "Chain snatching is a common crime in Karachi. Report immediately to police with description of snatchers, time, location, and details of stolen jewelry. If possible, note the direction they fled."
+            },
+            {
+                question: ["snatching hotspots", "snatching areas", "snatching prone areas"],
+                answer: "Snatching hotspots in Karachi include Signal areas, traffic jams, deserted roads, and markets. Be extra vigilant in these areas, especially at night. Sindh Police has increased patrolling in these areas."
+            },
+            {
+                question: ["prevent snatching", "avoid snatching", "snatching prevention"],
+                answer: "To prevent snatching: 1) Avoid displaying valuables in public, 2) Be aware of your surroundings, 3) Use well-lit and busy roads, 4) Keep emergency numbers saved, 5) Install tracking apps on mobile devices."
+            },
+            {
+                question: ["snatching at gunpoint", "armed snatching", "weapon snatching"],
+                answer: "If you're a victim of armed snatching, do not resist as your life is more valuable. Note physical features of culprits, their clothing, and vehicle details if any. Report immediately to police with these details."
+            },
+            {
+                question: ["snatching at signal", "traffic signal snatching", "signal crime"],
+                answer: "Traffic signals are common snatching spots. Keep windows up and doors locked. If approached by snatchers, do not open windows or doors. Note the number plate of their bike/car if possible."
+            },
+            {
+                question: ["snatching in karachi", "karachi snatching", "snatching rate karachi"],
+                answer: "Karachi has seen a rise in snatching incidents. Sindh Police has established special anti-snatching units and increased patrolling in vulnerable areas. Always report snatching incidents to help police take action."
+            },
+            {
+                question: ["IMEI tracking", "track mobile", "find stolen phone"],
+                answer: "To track a stolen mobile, immediately report to police with IMEI number. You can also contact CPLC for assistance. PTA can block the IMEI to prevent misuse. Some mobile brands have built-in tracking features."
+            },
+            {
+                question: ["bike tracking", "motorcycle tracking", "track stolen bike"],
+                answer: "To track a stolen bike, immediately report to police and CPLC with registration and engine numbers. Install GPS trackers for better recovery chances. CPLC has a good recovery rate for bikes in Karachi."
+            },
+            {
+                question: ["car tracking", "vehicle tracking", "track stolen car"],
+                answer: "For stolen cars, report immediately to police and CPLC with registration details. Install GPS tracking devices in your car for better recovery chances. CPLC has a dedicated car recovery unit."
+            },
+            {
+                question: ["snatching FIR", "FIR for snatching", "report snatching"],
+                answer: "To file an FIR for snatching, visit the police station in whose jurisdiction the incident occurred. Provide details of stolen items, location, time, and description of snatchers. Bring identification documents."
+            },
+            {
+                question: ["snatching complaint", "complain against snatching", "snatching report"],
+                answer: "You can file a snatching complaint at any police station or through the Sindh Police website/mobile app. Provide as many details as possible about the incident and stolen items for better chances of recovery."
+            },
+            {
+                question: ["CPLC snatching", "CPLC help", "CPLC contact"],
+                answer: "CPLC helps in recovering snatched mobiles, bikes, and cars in Karachi. Contact CPLC at 021-35662222-4 or visit their office. They work closely with Sindh Police in solving snatching cases."
+            },
+            {
+                question: ["snatching statistics", "snatching data", "snatching numbers"],
+                answer: "For the latest snatching statistics in Karachi, you can check the Sindh Police annual crime report or visit the official website. These statistics help police identify hotspots and plan operations."
+            },
+            {
+                question: ["snatching prevention tips", "safety tips", "avoid theft"],
+                answer: "Prevention tips: 1) Avoid using mobile phones while walking on roads, 2) Keep valuables out of sight, 3) Park in well-lit areas, 4) Use steering locks for vehicles, 5) Be alert in crowded places."
+            },
+            {
+                question: ["snatching at night", "night snatching", "night safety"],
+                answer: "To avoid night snatching: 1) Avoid deserted roads, 2) Travel in groups when possible, 3) Keep emergency contacts on speed dial, 4) Inform someone about your travel route, 5) Use trusted transport services."
+            },
+            {
+                question: ["snatching by children", "child snatchers", "minor criminals"],
+                answer: "Some snatching incidents involve children who are exploited by criminal gangs. If you see children involved in such activities, report to police or CPLC child protection unit. Do not confront them directly."
+            },
+            {
+                question: ["snatching gangs", "organized snatching", "snatching mafia"],
+                answer: "Sindh Police has identified and arrested several snatching gangs in Karachi. If you have information about such gangs, report anonymously to police or CPLC. Your identity will be kept confidential."
+            },
+            {
+                question: ["snatching in public transport", "bus snatching", "public transport crime"],
+                answer: "Snatching in public transport is common. Be vigilant, keep valuables hidden, and note any suspicious behavior. Report incidents to transport helpline 15 or nearest police station with route number and time."
+            },
+            {
+                question: ["snatching at ATM", "ATM snatching", "ATM crime"],
+                answer: "For ATM safety: 1) Use ATMs in well-lit areas, 2) Be aware of people around you, 3) Shield your PIN, 4) Avoid large cash withdrawals, 5) If threatened, hand over money and report immediately."
+            },
+            {
+                question: ["snatching resistance", "fight snatchers", "self defense"],
+                answer: "Do not resist snatchers as they may be armed. Your safety is more important than valuables. Note their appearance, clothing, and vehicle details. Report immediately to police with this information."
+            },
+            {
+                question: ["snatching awareness", "snatching campaign", "police campaign"],
+                answer: "Sindh Police runs awareness campaigns about snatching prevention through social media, community meetings, and educational institutions. Follow their official accounts for safety tips and updates."
+            },
+            {
+                question: ["snatching helpline", "snatching emergency", "snatching contact"],
+                answer: "For snatching emergencies, call 15 or contact CPLC at 021-35662222-4. Save these numbers in your phone for quick access during emergencies."
+            },
+            {
+                question: ["snatching evidence", "evidence collection", "CCTV footage"],
+                answer: "If you witness a snatching, note details of culprits and their vehicle. If there are CCTV cameras nearby, inform police as footage can help in identification and arrest."
+            },
+            {
+                question: ["snatching in markets", "market snatching", "shopping safety"],
+                answer: "In markets, keep bags closed and in front of you. Avoid displaying cash or valuables. Be cautious of people creating distractions. Report any suspicious activity to market security or police."
+            },
+            {
+                question: ["snatching on highway", "highway snatching", "motorway crime"],
+                answer: "On highways, maintain speed, don't stop for unknown people, and use service areas for stops. In case of emergency, call Highway Police helpline 130 or Motorway Police 130. Note location markers for reporting."
+            },
+            {
+                question: ["snatching recovery rate", "recovery statistics", "snatching solved"],
+                answer: "Sindh Police and CPLC have improved snatching recovery rates through special operations and technology. Recovery depends on timely reporting, IMEI/registration numbers, and available evidence like CCTV footage."
+            }
+        ];
+
+        // Function to add a message to the chat
+        function addMessage(message, isUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user-message' : 'bot-message'}`;
+            messageDiv.textContent = message;
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Function to show typing indicator
+        function showTypingIndicator() {
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'typing-indicator';
+            typingDiv.innerHTML = `
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+            `;
+            typingDiv.id = 'typing-indicator';
+            chatMessages.appendChild(typingDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Function to remove typing indicator
+        function removeTypingIndicator() {
+            const typingIndicator = document.getElementById('typing-indicator');
+            if (typingIndicator) {
+                typingIndicator.remove();
+            }
+        }
+
+        // Function to get bot response
+        function getBotResponse(userMessage) {
+            const lowerCaseMessage = userMessage.toLowerCase();
+            
+            // Check if the message matches any predefined question
+            for (const pair of qaPairs) {
+                for (const keyword of pair.question) {
+                    if (lowerCaseMessage.includes(keyword.toLowerCase())) {
+                        return pair.answer;
+                    }
+                }
+            }
+            
+            // Default response for unmatched queries
+            return "Sorry, I can't help you with that. I can only answer questions about Sindh Police services in Karachi. Please ask a relevant question.";
+        }
+
+        // Function to handle sending a message
+        function sendMessage() {
+            const message = chatInput.value.trim();
+            if (message === '') return;
+            
+            // Add user message
+            addMessage(message, true);
+            
+            // Clear input
+            chatInput.value = '';
+            
+            // Show typing indicator
+            showTypingIndicator();
+            
+            // Simulate bot typing delay
+            setTimeout(() => {
+                removeTypingIndicator();
+                const botResponse = getBotResponse(message);
+                addMessage(botResponse);
+            }, 1000);
+        }
+
+        // Event listeners
+        sendBtn.addEventListener('click', sendMessage);
+        
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // Initial greeting
+        window.addEventListener('load', () => {
+            addMessage("Hello! I'm the Sindh Police Chatbot. How can I help you today? You can ask me about Sindh Police services in Karachi.");
+        });
+    </script>
+</body>
+</html>
